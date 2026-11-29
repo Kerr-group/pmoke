@@ -1,5 +1,7 @@
 [advisories]
 version = 2
+# Keep transitive crates in scope across cargo-deny upgrades.
+unmaintained = "all"
 yanked = "deny"
 
 [licenses]
