@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.6.0
+
 ### Changes
 
 - The monitor selects the activity row you click, including wrapped output,
@@ -26,16 +28,14 @@
   Cholesky factor's band when whitening each window. Dense factors still
   use the full solve; the estimator and its numerical outputs are unchanged.
 
-- Run-mutating commands no longer abort when the run directory lives on a
-  filesystem without file locking or durable fsync (e.g. macOS SMB/NAS
-  mounts, where fcntl locks and `F_FULLFSYNC` fail with ENOTSUP/EOPNOTSUPP).
-  Lock acquisition degrades to a one-time `[ WARN ]` and continues without
-  mutual exclusion; lock contention and all other lock errors stay fatal,
-  and Windows behavior is unchanged. Set `PMOKE_REQUIRE_LOCK=1` to keep an
-  unsupported lock fatal again. Durability syncs (`sync_all` on run files,
-  manifests, CSV/NPY artifacts, and their parent directories) likewise
-  degrade to a one-time `[ WARN ]` without fsync-backed crash durability;
-  written bytes are unaffected, so this fallback has no strict-mode gate.
+- On Linux and macOS, run-mutating commands warn and continue without mutual
+  exclusion if the filesystem rejects file locking as unsupported. Lock
+  contention and other lock errors remain fatal. Set `PMOKE_REQUIRE_LOCK=1`
+  to make unsupported locking fatal too. If the filesystem does not support
+  durability syncs (`sync_all` on run files, manifests, CSV/NPY artifacts, and
+  their parent directories), pmoke warns once per process and continues
+  without fsync-backed crash durability. This fallback has no strict-mode
+  switch. Both cases can occur on SMB/NAS mounts; Windows behavior is unchanged.
   Do not run concurrent pmoke commands against the same network run
   directory while a fallback is active. macOS SMB AppleDouble (`._*`)
   sidecars and `.DS_Store` files are ignored (never validated, manifested,
@@ -49,6 +49,47 @@
   transport/protocol failures and non-STOP acquisition state still abort
   immediately instead of being hidden by a retry. Incomplete TCP text
   responses fail closed at EOF; VISA message termination is unchanged.
+
+- The bilingual documentation includes the visible language and Esc hint in
+  the accessible names of the language picker and search close button.
+  Signal replay buttons also include their visible step numbers in their
+  accessible names.
+
+- Documentation search omits an unused sort index to stay within its export
+  size budget. Table headers now contribute to search text. In Japanese
+  local hybrid search, `ネットワーク経由のオシロ接続` now ranks Feature Flags
+  first. Queries are still evaluated locally.
+
+- Updated locked Rust and website dependencies and restored the CI validation
+  lanes for the supported platforms.
+
+## v0.5.0 — 2026-09-20
+
+### Breaking changes
+
+- Lock-in quadratures use the peak-amplitude convention (`Xk = b_k`,
+  `Yk = a_k` for `s = DC + sum_k [a_k*cos(k*phi) + b_k*sin(k*phi)]`) instead
+  of the legacy half-amplitude (`/2`). XY columns double, XY covariance
+  quadruples, and `Vm` now reports the true carrier amplitude (previously
+  half); `angle`, modulation depth, and all ratio-based quantities are
+  unchanged. Migration: rerun analyses with 0.5.0 and never mix pre-0.5.0
+  lock-in artifacts with new ones by shape alone — old artifacts keep the
+  old values.
+- `pmoke analyze` executes its stages in the real order — sensor,
+  reference/window preparation, signal, lock-in, phase, MOKE — instead of
+  demodulating before the signal readout. Migration: rerun published
+  analyses with 0.5.0; do not compare stage outputs across the reorder.
+- The signal readout publishes only the combined `signal/mean.png` figure.
+  Migration: update any scripts or docs that consume per-channel
+  `signal/ch{N}_mean.png` figures (no longer generated, including for a
+  single entry).
+- Configuration schema v7 is canonical: `[lockin]` gains an explicit
+  `estimator` table (`boxcar_legacy` default, joint-harmonic GLS opt-in)
+  and an explicit `window` table. Migration: v6 files remain readable and
+  migrate with values preserved (preview with `pmoke config migrate`,
+  accept explicitly); v5 `[kerr]` files migrate to `[moke]` the same way.
+
+### Changes
 
 - The monitor TUI gains a read-only REPORTS inspector plus paired
   documentation and regression hardening (Issues #277/#278). The REPORTS
@@ -118,34 +159,6 @@
   warning-level event under debug builds, and single-window joint-GLS
   geometry warns for 0/1 attribution; both are warn-only with no
   behavior change and zero cost in release builds.
-
-## v0.5.0 — 2026-09-20
-
-### Breaking changes
-
-- Lock-in quadratures use the peak-amplitude convention (`Xk = b_k`,
-  `Yk = a_k` for `s = DC + sum_k [a_k*cos(k*phi) + b_k*sin(k*phi)]`) instead
-  of the legacy half-amplitude (`/2`). XY columns double, XY covariance
-  quadruples, and `Vm` now reports the true carrier amplitude (previously
-  half); `angle`, modulation depth, and all ratio-based quantities are
-  unchanged. Migration: rerun analyses with 0.5.0 and never mix pre-0.5.0
-  lock-in artifacts with new ones by shape alone — old artifacts keep the
-  old values.
-- `pmoke analyze` executes its stages in the real order — sensor,
-  reference/window preparation, signal, lock-in, phase, MOKE — instead of
-  demodulating before the signal readout. Migration: rerun published
-  analyses with 0.5.0; do not compare stage outputs across the reorder.
-- The signal readout publishes only the combined `signal/mean.png` figure.
-  Migration: update any scripts or docs that consume per-channel
-  `signal/ch{N}_mean.png` figures (no longer generated, including for a
-  single entry).
-- Configuration schema v7 is canonical: `[lockin]` gains an explicit
-  `estimator` table (`boxcar_legacy` default, joint-harmonic GLS opt-in)
-  and an explicit `window` table. Migration: v6 files remain readable and
-  migrate with values preserved (preview with `pmoke config migrate`,
-  accept explicitly); v5 `[kerr]` files migrate to `[moke]` the same way.
-
-### Changes
 
 - New recorded-only `pmoke noise` workflow (Issue #246). `pmoke noise diagnose`
   plans and publishes a mechanism-agnostic diagnosis of a recorded RAW/CSV
