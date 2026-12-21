@@ -50,7 +50,7 @@ insta = "=1.49.0"
 arboard = "3.6.1"
 dirs = "7.0.0"
 fs2 = "0.4.3"
-windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Storage_FileSystem"] }
 
 [features]
 default = [
