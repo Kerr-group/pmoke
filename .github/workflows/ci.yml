@@ -162,6 +162,9 @@ jobs:
       - name: Run deterministic smoke benchmark
         run: cargo bench --locked --no-default-features --bench performance -- --smoke
 
+      - name: Smoke test analysis pipeline benchmark
+        run: cargo bench --locked --no-default-features --bench performance -- --smoke --case analysis_pipeline
+
       - name: Show sccache stats
         if: always()
         run: sccache --show-stats

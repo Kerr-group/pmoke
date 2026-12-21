@@ -55,13 +55,19 @@ jobs:
         run: echo "samples=${REQUESTED_SAMPLES:-1000000}" >> "$GITHUB_OUTPUT"
 
       - name: Build benchmark
-        run: cargo bench --locked --no-default-features --bench performance --no-run
+        id: build
+        run: |
+          messages="$RUNNER_TEMP/performance-build.jsonl"
+          cargo bench --locked --no-default-features --bench performance --no-run \
+            --message-format=json-render-diagnostics > "$messages"
+          benchmark="$(python scripts/select_performance_executable.py Cargo.toml < "$messages")"
+          printf 'executable=%s\n' "$benchmark" >> "$GITHUB_OUTPUT"
 
       - name: Run benchmark
+        env:
+          BENCHMARK: ${{ steps.build.outputs.executable }}
         run: |
           mkdir -p performance-results
-          benchmark="$(find target/release/deps -maxdepth 1 -type f -name 'performance-*' -perm -111 | head -n 1)"
-          test -n "$benchmark"
           if [ "${{ matrix.channels }}" = "2" ]; then
             cases=(raw_word_decode raw_waveform_read sensor_integral lockin_w1 lockin_w2 joint_gls python_copy raw_to_csv analysis_pipeline plot_decimate_stride plot_decimate_min_max)
           else
@@ -71,7 +77,7 @@ jobs:
           for case_name in "${cases[@]}"; do
             set +e
             /usr/bin/time -v -o "performance-results/resources-${case_name}.txt" \
-              "$benchmark" --bench \
+              "$BENCHMARK" --bench \
                 --case "$case_name" \
                 --samples "${{ steps.workload.outputs.samples }}" \
                 --channels "${{ matrix.channels }}" \

@@ -920,7 +920,7 @@ fn unique_temp_dir(label: &str) -> PathBuf {
 }
 
 fn analysis_config() -> &'static str {
-    r#"version = 5
+    r#"version = 7
 
 [scope]
 model = "DHO5108"
@@ -954,10 +954,17 @@ stride_samples = 10000
 window_samples = 1000
 
 [lockin]
-signal_channels = [4]
+channels = [4]
 workers = 2
 stride_samples = 100
-filter = { kind = "boxcar_legacy", half_window_cycles = 1.0 }
+
+[lockin.window]
+kind = "reference_cycles"
+half_window_cycles = 1.0
+edge_policy = "legacy_trim"
+
+[lockin.estimator]
+kind = "boxcar_legacy"
 
 [phase]
 offsets = [0, 0, 0, 0, 0, 0]
